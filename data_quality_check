@@ -1,0 +1,61 @@
+
+import pandas as pd
+from pathlib import Path
+
+# Locate the project dataset
+BASE_DIR = Path(__file__).resolve().parent
+DATA_FILE = BASE_DIR / "data" / "geopulse_retail_mobility.csv"
+OUTPUT_DIR = BASE_DIR / "outputs"
+
+OUTPUT_DIR.mkdir(exist_ok=True)
+
+# Load dataset
+df = pd.read_csv(DATA_FILE)
+
+# Calculate data quality details
+total_rows = len(df)
+total_columns = len(df.columns)
+duplicate_rows = int(df.duplicated().sum())
+missing_values = df.isnull().sum()
+missing_total = int(missing_values.sum())
+empty_rows = int(df.isnull().all(axis=1).sum())
+
+# Create quality report
+report = [
+    "# GeoPulse - Dataset Quality Report",
+    "",
+    "## Dataset Overview",
+    f"- Total records: {total_rows}",
+    f"- Total columns: {total_columns}",
+    f"- Duplicate records: {duplicate_rows}",
+    f"- Total missing values: {missing_total}",
+    f"- Completely empty rows: {empty_rows}",
+    "",
+    "## Column Data Types",
+]
+
+for column, dtype in df.dtypes.items():
+    report.append(f"- {column}: {dtype}")
+
+report.extend(["", "## Missing Values by Column"])
+
+for column, count in missing_values.items():
+    report.append(f"- {column}: {int(count)}")
+
+report.extend([
+    "",
+    "## Quality Check Summary",
+    "- Dataset loaded successfully.",
+    "- Duplicate and missing-value checks completed.",
+    "- Review the results before using the dataset for analysis.",
+])
+
+report_path = OUTPUT_DIR / "data_quality_report.md"
+report_path.write_text("\n".join(report), encoding="utf-8")
+
+print("Dataset quality check completed!")
+print(f"Rows: {total_rows}")
+print(f"Columns: {total_columns}")
+print(f"Duplicates: {duplicate_rows}")
+print(f"Missing values: {missing_total}")
+print(f"Report saved at: {report_path}")
