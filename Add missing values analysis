@@ -1,0 +1,40 @@
+
+import pandas as pd
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+# Locate dataset
+matches = list(BASE_DIR.rglob("geopulse_retail_mobility.csv"))
+
+if not matches:
+    raise FileNotFoundError("GeoPulse dataset not found.")
+
+df = pd.read_csv(matches[0])
+
+# Analyze missing values
+missing = df.isnull().sum()
+missing_percent = (missing / len(df)) * 100
+
+report = pd.DataFrame({
+    "Column": df.columns,
+    "Missing_Values": missing.values,
+    "Missing_Percentage": missing_percent.values.round(2)
+})
+
+# Save analysis
+output_dir = BASE_DIR / "outputs"
+output_dir.mkdir(exist_ok=True)
+
+report.to_csv(
+    output_dir / "missing_values_report.csv",
+    index=False
+)
+
+total_missing = int(missing.sum())
+
+print("Missing Values Analysis Completed!")
+print("Total rows:", len(df))
+print("Total columns:", len(df.columns))
+print("Total missing values:", total_missing)
+print(report.to_string(index=False))
