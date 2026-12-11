@@ -1,0 +1,61 @@
+
+import pandas as pd
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+# Find original dataset
+matches = list(BASE_DIR.rglob("geopulse_retail_mobility.csv"))
+
+if not matches:
+    raise FileNotFoundError("Original GeoPulse dataset not found.")
+
+df = pd.read_csv(matches[0])
+
+# Original dataset summary
+original_rows = len(df)
+original_duplicates = int(df.duplicated().sum())
+original_missing = int(df.isnull().sum().sum())
+
+# Remove duplicate records
+cleaned_df = df.drop_duplicates().copy()
+
+# Fill missing numeric values with median
+for column in cleaned_df.select_dtypes(include="number").columns:
+    cleaned_df[column] = cleaned_df[column].fillna(
+        cleaned_df[column].median()
+    )
+
+# Fill missing text values with Unknown
+for column in cleaned_df.select_dtypes(include="object").columns:
+    cleaned_df[column] = cleaned_df[column].fillna("Unknown")
+
+# Save cleaned dataset separately
+output_dir = BASE_DIR / "outputs"
+output_dir.mkdir(exist_ok=True)
+
+cleaned_path = output_dir / "geopulse_cleaned_data.csv"
+cleaned_df.to_csv(cleaned_path, index=False)
+
+# Create cleaning report
+report = [
+    "# GeoPulse Data Cleaning Report",
+    "",
+    f"- Original rows: {original_rows}",
+    f"- Original duplicate records: {original_duplicates}",
+    f"- Original missing values: {original_missing}",
+    f"- Cleaned rows: {len(cleaned_df)}",
+    f"- Remaining missing values: {int(cleaned_df.isnull().sum().sum())}",
+    f"- Remaining duplicates: {int(cleaned_df.duplicated().sum())}",
+    "",
+    "The original dataset was preserved.",
+    "The cleaned dataset was saved separately."
+]
+
+(output_dir / "data_cleaning_report.md").write_text(
+    "\n".join(report),
+    encoding="utf-8"
+)
+
+print("Data cleaning completed!")
+print("Cleaned dataset:", cleaned_path)
